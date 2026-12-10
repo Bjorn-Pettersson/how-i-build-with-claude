@@ -1,34 +1,34 @@
 # How I build with Claude
 
-I steer by looking at things, not by reading code. Claude builds, GitHub issues hold the plan, and I stop at the points where a screenshot or a plot tells me more than a diff. This repo describes the setup. The parts are in separate repos.
+I don't read most of the code Claude writes. I steer by looking at things: prototypes before the build, and screenshots at set points during it. GitHub issues hold the plan, Claude does the building and merging, and I step in when there's something to see.
 
-## The idea
+This repo explains the setup. The parts are in three other repos, and each one works on its own.
 
-1. **Grill first.** Claude asks one question at a time, each with a recommended answer, until the scope and done criteria are concrete. All the questions happen here.
-2. **Plan in issues.** Each issue is one vertical slice with a check that can fail. Issues carry a model label (`model:sonnet` or `model:opus`) and `Blocked by #N` lines. The repo and its issues are the record, so a fresh session can pick up the work.
-3. **One fresh session per issue.** A chat that builds issue after issue re-reads its whole history on every call. In one 40-issue build that history was 56% of the cost, at 325k tokens per call. A fresh session starts near 30k and hands off through the repo. This is `/codeclr`.
-4. **Review gates.** About once per milestone the build stops on its riskiest visible slice. Claude writes a screenshot or plot and a short note into `review/<issue>/`. I look and answer Approve or Request changes.
-5. **Fix the repo, not the chat.** When Claude gets something wrong twice, the correction goes into the repo's CLAUDE.md, a test or a hook.
+## The process
+
+**Questions first.** Before any code, Claude asks me questions one at a time, each with its own suggested answer, until we agree on the scope and what "done" means. That's where all my input goes. After that it should need me as little as possible.
+
+**The plan lives in GitHub issues.** Claude splits the design into issues, each a small slice that works end to end and has a test that can fail. An issue says which issues it waits for and which model should build it. Everything a later session needs goes into the repo or the issues, not the chat.
+
+**A fresh session for every issue.** A long chat re-sends its whole history with every call. In one of my projects that history was more than half the cost, at around 325k tokens a call. A new session starts near 30k. So each session builds one issue, leaves notes in the repo, and ends. A script starts the next one.
+
+**I look at review gates.** About once per milestone the build stops on the riskiest part I can actually see. Claude saves screenshots or a plot and a short note. I approve it or say what to change.
+
+**Mistakes get fixed in the repo.** When Claude gets the same thing wrong twice, the fix goes into the repo's CLAUDE.md, a test or a lint rule, so the next session doesn't repeat it.
 
 ## The parts
 
-| Repo | What it does |
-| --- | --- |
-| [claude-codeclr](https://github.com/Bjorn-Pettersson/claude-codeclr) | The workflow, the `/codeclr` and `/codereg` skills, and `codeloop.py`, which runs issues one after another until a gate, a finished milestone or a blocker. |
-| [herdr-project-map](https://github.com/Bjorn-Pettersson/herdr-project-map) | A Herdr panel for the roadmap, the review gates with their buttons, diagrams and ADRs. Its verdict goes back to the waiting agent. |
-| [herdr-claude-usage](https://github.com/Bjorn-Pettersson/herdr-claude-usage) | A Herdr popup and sidebar panel for the 5-hour and weekly limits and what each agent's context holds. |
+- [claude-codeclr](https://github.com/Bjorn-Pettersson/claude-codeclr) has the workflow, the Claude Code skills, and the loop that builds issues one after another until it reaches a review gate.
+- [herdr-project-map](https://github.com/Bjorn-Pettersson/herdr-project-map) is a panel for the [Herdr](https://herdr.dev) terminal app. It shows the roadmap and the review gates, and its Approve and Request changes buttons tell the waiting Claude session what I decided.
+- [herdr-claude-usage](https://github.com/Bjorn-Pettersson/herdr-claude-usage) is two Herdr mods that show how much of my Claude plan I've used and what fills each session's context.
 
-They work alone. Together, the loop builds, the map shows where it stopped, and the usage panel shows what it cost.
+Start with claude-codeclr. The Herdr panels make it nicer to watch, but you don't need them.
 
-## What is not here
+## Caveats
 
-My own Herdr layouts, the launcher, the overnight queue and my writing setup depend on my machine and folders. They are not shipped.
-
-## Limits
-
-- The loop merges its own PRs after a subagent review. Use it where that is acceptable.
-- The cost figures come from one project. Measure your own with `session-cost.py`.
-- Everything assumes GitHub, `gh` and Claude Code.
+- Claude merges its own pull requests after a separate Claude reviewer has checked them. I only do this on my own projects.
+- The cost numbers above come from one of my projects. Yours will differ. `session-cost.py` in claude-codeclr measures them.
+- It assumes GitHub, the `gh` command line tool and Claude Code. I run it on Linux.
 
 ## Licence
 
